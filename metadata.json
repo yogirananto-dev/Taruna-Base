@@ -1,0 +1,6 @@
+{
+  "name": "Buku Induk SMK Maritim Nusantara Kupang",
+  "description": "Sistem Informasi Buku Induk Taruna/Taruni, Dapodik, dan Kearsipan SMK Maritim Nusantara Kupang (NKPI & TKPI).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

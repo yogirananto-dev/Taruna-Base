@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.size() > 3
+        && request.auth.token.email.size() <= 150
+        && request.auth.token.email_verified == true;
+    }
+
+    function emailToKey(email) {
+      return email.lower().replace('[^a-z0-9_\\-]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email.lower() == 'yogirananto@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isEditor() {
+      return isVerifiedEmail() && (
+        isAdmin() ||
+        (
+          exists(/databases/$(database)/documents/editors/$(emailToKey(request.auth.token.email))) &&
+          get(/databases/$(database)/documents/editors/$(emailToKey(request.auth.token.email))).data.active == true &&
+          get(/databases/$(database)/documents/editors/$(emailToKey(request.auth.token.email))).data.email == request.auth.token.email.lower()
+        )
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data, docUid) {
+      return data.keys().hasAll(['uid', 'email', 'nama', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'nama', 'createdAt'])
+        && data.uid is string && data.uid == docUid && data.uid.size() <= 128
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 150
+        && data.nama is string && data.nama.size() > 0 && data.nama.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEditorDoc(data, docKey) {
+      return data.keys().hasAll(['email', 'nama', 'active', 'addedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'nama', 'jabatan', 'active', 'addedByUid', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 150
+        && emailToKey(data.email) == docKey
+        && data.email == data.email.lower()
+        && data.nama is string && data.nama.size() > 0 && data.nama.size() <= 120
+        && (!('jabatan' in data) || (data.jabatan is string && data.jabatan.size() <= 80))
+        && data.active is bool
+        && data.addedByUid is string && data.addedByUid.size() > 0 && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTarunaRecord(data, tarunaId) {
+      return data.keys().hasAll(['id', 'nisn', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'penerimaan', 'status', 'payload', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'nit', 'nisn', 'nik', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'penerimaan', 'status', 'payload', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == tarunaId && isValidId(data.id)
+        && (!('nit' in data) || (data.nit is string && data.nit.size() <= 32))
+        && data.nisn is string && data.nisn.size() > 0 && data.nisn.size() <= 20
+        && (!('nik' in data) || (data.nik is string && data.nik.size() <= 20))
+        && data.namaLengkap is string && data.namaLengkap.size() > 0 && data.namaLengkap.size() <= 150
+        && data.jenisKelamin in ['Laki-laki', 'Perempuan']
+        && data.kelas is string && data.kelas.size() > 0 && data.kelas.size() <= 40
+        && data.jurusan is string && data.jurusan.size() > 0 && data.jurusan.size() <= 80
+        && data.penerimaan in ['Baru', 'Pindahan']
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 32
+        && data.payload is map
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTarunaPublic(data, tarunaId) {
+      return data.keys().hasAll(['id', 'isPublic', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'penerimaan', 'status', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'isPublic', 'nit', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'rombel', 'tingkat', 'penerimaan', 'status', 'kabupatenKota', 'alatTransportasi', 'penerimaKip', 'fotoResmiUrl', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == tarunaId && isValidId(data.id)
+        && data.isPublic == true
+        && (!('nit' in data) || (data.nit is string && data.nit.size() <= 32))
+        && data.namaLengkap is string && data.namaLengkap.size() > 0 && data.namaLengkap.size() <= 150
+        && data.jenisKelamin in ['Laki-laki', 'Perempuan']
+        && data.kelas is string && data.kelas.size() > 0 && data.kelas.size() <= 40
+        && data.jurusan is string && data.jurusan.size() > 0 && data.jurusan.size() <= 80
+        && (!('rombel' in data) || (data.rombel is string && data.rombel.size() <= 20))
+        && (!('tingkat' in data) || (data.tingkat is string && data.tingkat.size() <= 60))
+        && data.penerimaan in ['Baru', 'Pindahan']
+        && data.status is string && data.status.size() > 0 && data.status.size() <= 32
+        && (!('kabupatenKota' in data) || (data.kabupatenKota is string && data.kabupatenKota.size() <= 100))
+        && (!('alatTransportasi' in data) || (data.alatTransportasi is string && data.alatTransportasi.size() <= 80))
+        && (!('penerimaKip' in data) || data.penerimaKip in ['Ya', 'Tidak'])
+        && (!('fotoResmiUrl' in data) || (data.fotoResmiUrl is string && data.fotoResmiUrl.size() <= 500))
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedEmail() && uid == request.auth.uid));
+      allow list: if isAdmin() && resource.data.uid > '';
+      allow create: if isVerifiedEmail() && isValidId(uid) && isValidAdminUser(incoming(), uid) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isVerifiedEmail() && isValidId(uid) && isValidAdminUser(incoming(), uid) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'email']) && isAdmin();
+      allow delete: if isVerifiedEmail() && isValidId(uid) && uid != request.auth.uid && isAdmin();
+    }
+
+    match /editors/{editorKey} {
+      allow get: if isValidId(editorKey) && (isAdmin() || (isVerifiedEmail() && editorKey == emailToKey(request.auth.token.email)));
+      allow list: if isAdmin() && resource.data.email > '';
+      allow create: if isVerifiedEmail() && isValidId(editorKey) && isValidEditorDoc(incoming(), editorKey) && incoming().addedByUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isVerifiedEmail() && isValidId(editorKey) && isValidEditorDoc(incoming(), editorKey) && incoming().email == existing().email && incoming().addedByUid == existing().addedByUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'jabatan', 'active', 'updatedAt']) && isAdmin();
+      allow delete: if isVerifiedEmail() && isValidId(editorKey) && isAdmin();
+    }
+
+    match /taruna/{tarunaId} {
+      allow get: if isValidId(tarunaId) && isEditor();
+      allow list: if isEditor() && resource.data.id > '';
+      allow create: if isVerifiedEmail() && isValidId(tarunaId) && isValidTarunaRecord(incoming(), tarunaId) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isEditor();
+      allow update: if isVerifiedEmail() && isValidId(tarunaId) && isValidTarunaRecord(incoming(), tarunaId) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['nit', 'nisn', 'nik', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'penerimaan', 'status', 'payload', 'updatedByUid', 'updatedAt']) && isEditor();
+      allow delete: if isVerifiedEmail() && isValidId(tarunaId) && isEditor();
+    }
+
+    match /taruna_public/{tarunaId} {
+      allow get: if isValidId(tarunaId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedEmail() && isValidId(tarunaId) && isValidTarunaPublic(incoming(), tarunaId) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isEditor();
+      allow update: if isVerifiedEmail() && isValidId(tarunaId) && isValidTarunaPublic(incoming(), tarunaId) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'nit', 'namaLengkap', 'jenisKelamin', 'kelas', 'jurusan', 'rombel', 'tingkat', 'penerimaan', 'status', 'kabupatenKota', 'alatTransportasi', 'penerimaKip', 'fotoResmiUrl', 'updatedByUid', 'updatedAt']) && isEditor();
+      allow delete: if isVerifiedEmail() && isValidId(tarunaId) && isEditor();
+    }
+  }
+}

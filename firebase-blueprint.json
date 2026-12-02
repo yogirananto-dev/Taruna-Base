@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Akun administrator utama yang memiliki hak penuh mengelola daftar editor dan data taruna.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID milik admin."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Alamat email terverifikasi milik admin."
+        },
+        "nama": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama tampilan administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen di server."
+        }
+      },
+      "required": ["uid", "email", "nama", "createdAt"]
+    },
+    "AuthorizedEditor": {
+      "title": "AuthorizedEditor",
+      "description": "Daftar pengguna terotorisasi yang diizinkan mengedit data taruna saat aplikasi dipublikasikan.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Email huruf kecil pengguna yang diizinkan mengedit."
+        },
+        "nama": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama petugas atau guru yang diberi akses editor."
+        },
+        "jabatan": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Jabatan petugas di sekolah."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Status aktif izin edit."
+        },
+        "addedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID admin yang menambahkan editor ini."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat izin diberikan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembaruan terakhir."
+        }
+      },
+      "required": ["email", "nama", "active", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "TarunaRecord": {
+      "title": "TarunaRecord",
+      "description": "Data induk lengkap taruna/taruni (termasuk PII) yang hanya dapat diakses dan diubah oleh editor terotorisasi.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik dokumen taruna."
+        },
+        "nit": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Nomor Induk Taruna."
+        },
+        "nisn": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Nomor Induk Siswa Nasional."
+        },
+        "nik": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Nomor Induk Kependudukan."
+        },
+        "namaLengkap": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Nama lengkap taruna."
+        },
+        "jenisKelamin": {
+          "type": "string",
+          "enum": ["Laki-laki", "Perempuan"],
+          "description": "Jenis kelamin taruna."
+        },
+        "kelas": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Kelas dan rombel taruna."
+        },
+        "jurusan": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Program keahlian resmi."
+        },
+        "penerimaan": {
+          "type": "string",
+          "enum": ["Baru", "Pindahan"],
+          "description": "Jenis penerimaan taruna."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Status kesiswaan taruna."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Objek lengkap data taruna (alamat, bansosKip, pendidikanAsal, rekamFisik, keluarga)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID editor terakhir yang mengubah dokumen."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembaruan dokumen."
+        }
+      },
+      "required": ["id", "nisn", "namaLengkap", "jenisKelamin", "kelas", "jurusan", "penerimaan", "status", "payload", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "TarunaPublicSummary": {
+      "title": "TarunaPublicSummary",
+      "description": "Ringkasan publik non-PII taruna untuk tampilan mode baca di URL publik tanpa membocorkan NIK, KK, atau kontak pribadi.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "nit": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "namaLengkap": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "jenisKelamin": {
+          "type": "string",
+          "enum": ["Laki-laki", "Perempuan"]
+        },
+        "kelas": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "jurusan": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rombel": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "tingkat": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "penerimaan": {
+          "type": "string",
+          "enum": ["Baru", "Pindahan"]
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "kabupatenKota": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "alatTransportasi": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "penerimaKip": {
+          "type": "string",
+          "enum": ["Ya", "Tidak"]
+        },
+        "fotoResmiUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "isPublic", "namaLengkap", "jenisKelamin", "kelas", "jurusan", "penerimaan", "status", "updatedByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar administrator utama sistem."
+    },
+    "/editors/{editorKey}": {
+      "schema": { "$ref": "#/entities/AuthorizedEditor" },
+      "description": "Daftar akun email yang diberi izin edit buku induk."
+    },
+    "/taruna/{tarunaId}": {
+      "schema": { "$ref": "#/entities/TarunaRecord" },
+      "description": "Koleksi utama data lengkap buku induk taruna (PII terlindungi)."
+    },
+    "/taruna_public/{tarunaId}": {
+      "schema": { "$ref": "#/entities/TarunaPublicSummary" },
+      "description": "Ringkasan non-PII untuk mode baca publik."
+    }
+  }
+}
